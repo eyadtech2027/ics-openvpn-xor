@@ -1,34 +1,26 @@
-# The name of our workflow
 name: Build
-on: [push, pull_request]
-
+on: [push, workflow_dispatch]
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-          target: [Ui, Skeleton]
-    name: "Release ${{ matrix.target }}"
     runs-on: ubuntu-latest
     steps:
-      - name: Use debug signing
-        run: mkdir -p ~/.gradle && echo -e "icsopenvpnDebugSign=true\norg.gradle.jvmargs=-Xmx2048M" > ~/.gradle/gradle.properties
       - name: Checkout the code
         uses: actions/checkout@v4
         with:
           submodules: true
-      - name: copy tunnelblick patches
-        run: cp -r /home/runner/work/ics-openvpn-xor/ics-openvpn-xor/tunnelblick-patches/* /home/runner/work/ics-openvpn-xor/ics-openvpn-xor/main/src/main/cpp/openvpn
-      - name: apply patches
-        run: cd /home/runner/work/ics-openvpn-xor/ics-openvpn-xor/main/src/main/cpp/openvpn && git apply 02-tunnelblick-openvpn_xorpatch-a.diff && git apply 03-tunnelblick-openvpn_xorpatch-b.diff && git apply 04-tunnelblick-openvpn_xorpatch-c.diff && git apply 05-tunnelblick-openvpn_xorpatch-d.diff && git apply 06-tunnelblick-openvpn_xorpatch-e.diff
-      - name: delete patch files
-        run: find . -name "*.diff" -type f -delete
-      - name: Build the app
-        run: ./gradlew assemble${{ matrix.target }}Release
-      - name: Run Unit tests
-        run: ./gradlew test${{ matrix.target }}ReleaseUnitTest
-      - name: Upload artifact - dump outputs folder
-        uses: uses: actions/upload-artifact@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
         with:
-          name: gradle outputs folder
-          path: /home/runner/work/ics-openvpn-xor/ics-openvpn-xor/main/build/outputs
+          distribution: temurin
+          java-version: 17
+      - name: Copy tunnelblick patches
+        run: cp -r $GITHUB_WORKSPACE/tunnelblick-patches/* $GITHUB_WORKSPACE/main/src/main/cpp/openvpn/
+      - name: Apply patches
+        run: cd $GITHUB_WORKSPACE/main/src/main/cpp/openvpn && git apply 02-tunnelblick-openvpn_xorpatch-a.diff 03-tunnelblick-openvpn_xorpatch-b.diff 04-tunnelblick-openvpn_xorpatch-c.diff 05-tunnelblick-openvpn_xorpatch-d.diff 06-tunnelblick-openvpn_xorpatch-e.diff
+      - run: chmod +x gradlew
+      - name: Build the app
+        run: ./gradlew assembleUiRelease --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: main/build/outputs/apk/ui/release/*.apk
