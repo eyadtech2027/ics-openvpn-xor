@@ -17,6 +17,16 @@ jobs:
         run: cp -r $GITHUB_WORKSPACE/tunnelblick-patches/* $GITHUB_WORKSPACE/main/src/main/cpp/openvpn/
       - name: Apply patches
         run: cd $GITHUB_WORKSPACE/main/src/main/cpp/openvpn && git apply 02-tunnelblick-openvpn_xorpatch-a.diff 03-tunnelblick-openvpn_xorpatch-b.diff 04-tunnelblick-openvpn_xorpatch-c.diff 05-tunnelblick-openvpn_xorpatch-d.diff 06-tunnelblick-openvpn_xorpatch-e.diff
+      - name: Create release keystore
+        run: |
+          keytool -genkeypair -v -keystore release.keystore \
+            -storepass android -alias releasekey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Release,O=Android,C=US"
+          echo "storeFile=../../release.keystore" >> keystore.properties
+          echo "storePassword=android" >> keystore.properties
+          echo "keyAlias=releasekey" >> keystore.properties
+          echo "keyPassword=android" >> keystore.properties
       - name: Increase Gradle memory
         run: echo "org.gradle.jvmargs=-Xmx4096m" >> gradle.properties
       - run: chmod +x gradlew
